@@ -220,13 +220,21 @@ public class VeriBoostUtil {
         Interface to_interface;
 
         public Link(Interface from_interface, Interface to_interface) {
-            this.from_interface = from_interface;
-            this.to_interface = to_interface;
+            this.from_interface = resolveInterface(from_interface, to_interface);
+            this.to_interface = resolveInterface(to_interface, from_interface);
         }
 
         public Link(SimpleLink simpleLink) {
-            this.from_interface = new Interface(simpleLink.src_name);
-            this.to_interface = new Interface(simpleLink.dst_name);
+            this(new Interface(simpleLink.src_name), new Interface(simpleLink.dst_name));
+        }
+
+        private static Interface resolveInterface(Interface local, Interface peer) {
+            String name = local.interface_name;
+            if (name == null || name.trim().isEmpty() || "none".equalsIgnoreCase(name.trim())) {
+                // Use the peer name as a local port without mutating an existing hash key.
+                return new Interface(local.device_name, peer.device_name);
+            }
+            return local;
         }
 
         public boolean contain(String device) {
