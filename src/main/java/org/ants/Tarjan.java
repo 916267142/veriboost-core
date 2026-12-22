@@ -64,7 +64,15 @@ public class Tarjan {
                     connect_components.put(bcc, new HashSet<>());
                     while (s[top + 1] != v) connect_components.get(bcc).add(s[top--]);
                     connect_components.get(bcc).add(u);
-                    if (fa != 0) {
+                    // if (fa != 0) {
+                    //     cut_points.add(u);
+                    // }
+                    // A DFS root (fa == 0) is a cut point iff it has more than one
+                    // DFS subtree. Previously only the isolated-root case (son == 0,
+                    // handled below) was covered, so a root with >= 2 subtrees was
+                    // never registered -- which broke the block-cut tree and made
+                    // getRelevantLinks() return an empty set (silent false negatives).
+                    if (fa != 0 || son > 1) {
                         cut_points.add(u);
                     }
                 }

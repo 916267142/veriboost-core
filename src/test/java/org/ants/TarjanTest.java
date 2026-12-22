@@ -3,6 +3,11 @@ package org.ants;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import java.util.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
 
 public class TarjanTest {
 
@@ -226,4 +231,66 @@ public class TarjanTest {
         assertEquals(expectedCutPoints, tarjan.getCutPoints());
     }
 
+    /** Build an undirected graph given as pairs, with a fresh {@link Tarjan} instance. */
+    private static Tarjan build(int numNodes, int[][] edges) {
+        Tarjan tarjan = new Tarjan();
+        tarjan.setNodeNum(numNodes);
+        tarjan.setLinkNum(edges.length);
+        tarjan.resize();
+        for (int[] e : edges) {
+        tarjan.addEdge(e[0], e[1]);
+        tarjan.addEdge(e[1], e[0]);
+        }
+        tarjan.tarjanRun();
+        return tarjan;
+    }
+
+    private static Set<Set<Integer>> asSets(HashMap<Integer, HashSet<Integer>> components) {
+        Set<Set<Integer>> result = new HashSet<>();
+        for (HashSet<Integer> component : components.values()) {
+        result.add(new HashSet<>(component));
+        }
+        return result;
+    }
+
+    /**
+     * Two triangles sharing vertex 1. A DFS started at 1 has two subtrees ({2,3} and {4,5}), so 1 is
+     * a cut point.
+     */
+    @Test
+    public void testRootWithTwoSubtreesIsCutPoint() {
+        int[][] edges = {{1, 2}, {2, 3}, {3, 1}, {1, 4}, {4, 5}, {5, 1}};
+        Tarjan tarjan = build(5, edges);
+
+        assertThat(
+            asSets(tarjan.getConnectComponents()),
+            containsInAnyOrder(
+                new HashSet<>(java.util.Arrays.asList(1, 2, 3)),
+                new HashSet<>(java.util.Arrays.asList(1, 4, 5))));
+        assertThat(
+            "DFS root with two subtrees must be a cut point",
+            tarjan.getCutPoints(),
+            contains(1));
+        assertThat(tarjan.getCutPoints().size(), equalTo(1));
+    }
+
+    /** A simple cycle: the DFS root has exactly one subtree, so there are no cut points at all. */
+    @Test
+    public void testRootWithSingleSubtreeIsNotCutPoint() {
+        int[][] edges = {{1, 2}, {2, 3}, {3, 4}, {4, 1}};
+        Tarjan tarjan = build(4, edges);
+
+        assertThat("a cycle has no cut points", tarjan.getCutPoints(), empty());
+        assertThat(tarjan.bcc, equalTo(1));
+    }
+
+    /** A path 1-2-3-4: vertices 2 and 3 are cut points, 1 and 4 are not. */
+    @Test
+    public void testBridgeChainCutPoints() {
+        int[][] edges = {{1, 2}, {2, 3}, {3, 4}};
+        Tarjan tarjan = build(4, edges);
+
+        assertThat(tarjan.getCutPoints(), containsInAnyOrder(2, 3));
+        assertThat(tarjan.bcc, equalTo(3));
+    }
 }
