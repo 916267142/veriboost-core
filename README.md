@@ -53,6 +53,18 @@ mvn install:install-file \
     -DgeneratePom=true
 ```
 
+If you run VeriBoost on Windows, use the following command.
+
+```bash
+mvn install:install-file `
+    "-Dfile=target/veriboost-core-1.0.jar" `
+    "-DgroupId=org.ants" `
+    "-DartifactId=veriboost-core" `
+    "-Dversion=1.0" `
+    "-Dpackaging=jar" `
+    "-DgeneratePom=true"
+```
+
 Add the following dependency into the pom.xml of verifiers.
 
 ```java
